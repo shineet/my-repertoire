@@ -332,8 +332,11 @@
         roles: Array.isArray(r.roles) ? r.roles : [],
         contexts: Array.isArray(r.contexts) ? r.contexts : [],
         notes: r.notes || '',
-        props: Array.isArray(r.props) ? r.props : parsePropsFromNotes(r.notes)
+        props: Array.isArray(r.props) ? r.props : parsePropsFromNotes(r.notes),
+        // The MystIO app routines this routine is performed with (ids from /mystio/routines).
+        mystioIds: Array.isArray(r.mystioIds) ? r.mystioIds : []
     });
+    const mBdg = r => (r.mystioIds || []).length ? ' <span title="Runs in MystIO" style="font-size:10px;padding:1px 6px;border-radius:8px;background:#1E2140;color:#C9A047;vertical-align:middle;white-space:nowrap;">📱 MystIO</span>' : '';
     const normG = g => ({
         id: g.id,
         name: g.name || '',
@@ -582,7 +585,7 @@
       </div>
       <button data-a="tog-expand" data-id="${
         r.id}" style="background:none;border:none;color:#555E7A;font-size:13px;cursor:pointer;padding:0;line-height:1;text-align:center;width:100%;">${expanded.has(r.id) ? '▼' : '▶'}</button>
-      <div data-a="open-detail" data-id="${r.id}" style="font-weight:500;cursor:pointer;">${esc(r.name)}</div>
+      <div data-a="open-detail" data-id="${r.id}" style="font-weight:500;cursor:pointer;">${esc(r.name)}${mBdg(r)}</div>
       <div style="display:flex;flex-wrap:wrap;gap:3px;">${(r.contexts || []).map(c => bdg(c, CC[c], true)).join('')}</div>
       <div style="display:flex;flex-wrap:wrap;gap:3px;">${(r.roles || []).map(rl => bdg(rl, RC[rl], true)).join('')}</div>
       <div style="font-size:13px;color:#888CAA;">${fmt(r.duration)}</div>
@@ -596,7 +599,7 @@
         const mCards = fil.map(r => `<div class="mob-card" style="background:#161829;border-radius:10px;border:1px solid #1E2140;padding:14px;margin-bottom:10px;">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;">
       <div data-a="open-detail" data-id="${
-        r.id}" style="font-weight:600;font-size:15px;flex:1;cursor:pointer;">${esc(r.name)}</div>
+        r.id}" style="font-weight:600;font-size:15px;flex:1;cursor:pointer;">${esc(r.name)}${mBdg(r)}</div>
       <button data-a="tog-expand" data-id="${r.id}" style="background:none;border:none;color:#555E7A;font-size:16px;cursor:pointer;padding:0 0 0 10px;line-height:1;flex-shrink:0;">${expanded.has(r.id) ? '▼' : '▶'}</button>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;">${
