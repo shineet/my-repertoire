@@ -779,7 +779,7 @@
         <div style="font-family:'Playfair Display',serif;font-size:16px;font-weight:700;">📱 MystIO routines</div>
         ${btn(mList ? 'Refresh' : 'Load', 'data-a="mystio-load"', 'ot', true)}
       </div>
-      <div style="font-size:11px;color:#555E7A;margin-bottom:9px;line-height:1.5;">Tick the MystIO app routines this gig uses, then Send — they become the favourites in MystIO, replacing the current ones.</div>
+      <div style="font-size:11px;color:#555E7A;margin-bottom:9px;line-height:1.5;">Send puts this gig's whole running order in MystIO (Running order, under Routines), and its MystIO routines become the favourites in setlist order. Ticks here choose which MystIO routine a gig routine uses when it has more than one.</div>
       ${!mList ? `<div style="font-size:13px;color:#555E7A;padding:12px 14px;background:#0F1120;border-radius:10px;border:1px dashed #1E2140;">Tap Load to pull your routine list from the MystIO app. Publish it once from MystIO Settings → Booking sync first.</div>`
         : (!mList.length ? `<div style="font-size:13px;color:#555E7A;padding:12px 14px;background:#0F1120;border-radius:10px;border:1px dashed #1E2140;">Nothing published from MystIO yet. In MystIO: Settings → Booking sync → Publish my routines.</div>`
         : `<div style="border-radius:10px;border:1px solid #1E2140;overflow:hidden;">${mList.map((m, i) => { const on = (g.mystioIds || []).includes(m.id); return `<div data-a="mystio-toggle" data-v="${esc(m.id)}" style="display:flex;align-items:center;gap:11px;padding:11px 14px;border-bottom:${i < mList.length - 1 ? '1px solid #1E2140' : 'none'};background:${on ? '#4E9C8112' : 'transparent'};cursor:pointer;">
@@ -1246,8 +1246,18 @@
                 const gg = cg();
                 if (!gg) break;
                 try {
-                    await fbPut('/mystio/favourites', { ids: gg.mystioIds || [], gig: gg.name || '', updatedAt: Date.now() });
-                    mystioMsg = 'Sent — favourites set in MystIO';
+                    // The whole running order goes too, MystIO routine or not, so MystIO can say what is next all
+                    // show. Per routine: the MystIO routine ticked for this gig, else its first linked one. No method
+                    // notes: the MystIO token can read this node. Favourites follow the setlist order.
+                    const picked = gg.mystioIds || [];
+                    const show = gr().map(r => {
+                        const ids = r.mystioIds || [];
+                        const mid = ids.find(x => picked.includes(x)) || ids[0] || '';
+                        return { name: r.name, minutes: +r.duration || 0, roles: r.roles || [], props: r.props || [], runsOn: (r.runsOn || []).filter(x => x !== 'Check apps' && x !== 'None'), mystioId: mid };
+                    });
+                    const ids = [...new Set([...show.map(s => s.mystioId).filter(Boolean), ...picked])];
+                    await fbPut('/mystio/favourites', { ids, gig: gg.name || '', updatedAt: Date.now(), show });
+                    mystioMsg = `Sent — running order (${show.length}) and favourites (${ids.length}) in MystIO`;
                 } catch (err) { mystioMsg = 'Send failed'; }
                 render();
                 break;
