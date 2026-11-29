@@ -192,6 +192,9 @@
     const ROLES = ["Opener", "Feature", "Closer", "Anytime"];
     const DIFFS = ["Beginner", "Intermediate", "Advanced", "Expert"];
     const STS = ["Active", "In Development", "Needs Review", "Retired"];
+    // What has to be running on the phone (or which device app) for this routine. "Check apps" = notes name an
+    // app whose job may have moved into MystIO; Shine verifies and removes it.
+    const RUNS = ["None", "MystIO", "Inject", "DFB", "Hydra", "Unifi / Thumper", "PeekSmith", "Pitata", "Device app", "Other app", "Check apps"];
     /* The seed routine list used to live here: 118 routines with their method
      * notes, inline in a page served to anyone who asked for it, and committed
      * to a public GitHub repo. A login screen cannot hide something already in
@@ -210,6 +213,7 @@
         gid = null,
         modal = null,
         detailId = null;
+    let runF = [];
     let cxF = [],
         roF = [],
         stF = 'Active',
@@ -336,9 +340,11 @@
         notes: r.notes || '',
         props: Array.isArray(r.props) ? r.props : parsePropsFromNotes(r.notes),
         // The MystIO app routines this routine is performed with (ids from /mystio/routines).
-        mystioIds: Array.isArray(r.mystioIds) ? r.mystioIds : []
+        mystioIds: Array.isArray(r.mystioIds) ? r.mystioIds : [],
+        runsOn: Array.isArray(r.runsOn) ? r.runsOn : []
     });
-    const mBdg = r => (r.mystioIds || []).length ? ' <span title="Runs in MystIO" style="font-size:10px;padding:1px 6px;border-radius:8px;background:#1E2140;color:#C9A047;vertical-align:middle;white-space:nowrap;">📱 MystIO</span>' : '';
+    const runTxt = r => { const x = (r.runsOn || []).filter(v => v !== 'MystIO' && v !== 'None'); return x.length ? ` <span style="font-size:10px;color:${x.includes('Check apps') ? '#C9507A' : '#888CAA'};white-space:nowrap;">· ${x.map(esc).join(', ')}</span>` : ''; };
+    const mBdg = r => runTxt(r) + ((r.mystioIds || []).length || (r.runsOn || []).includes('MystIO') ? ' <span title="Runs in MystIO" style="font-size:10px;padding:1px 6px;border-radius:8px;background:#1E2140;color:#C9A047;vertical-align:middle;white-space:nowrap;">📱 MystIO</span>' : '');
     const normG = g => ({
         id: g.id,
         name: g.name || '',
@@ -572,6 +578,8 @@
                 return false;
             if (roF.length && !roF.some(c => (r.roles || []).includes(c)))
                 return false;
+            if (runF.length && !runF.some(c => (r.runsOn || []).includes(c)))
+                return false;
             if (q && !r.name.toLowerCase().includes(q.toLowerCase()))
                 return false;
             return true;
@@ -619,6 +627,10 @@
       ${
 
         ROLES.map(r => chip(r, RC[r], roF.includes(r), `data-a="tog-ro" data-v="${esc(r)}"`)).join('')}
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;align-items:center;">
+      <span style="font-size:10px;color:#555E7A;text-transform:uppercase;letter-spacing:.1em;">Runs on</span>
+      ${RUNS.map(c => chip(c, c === 'Check apps' ? '#C9507A' : '#4E8EC9', runF.includes(c), `data-a="tog-run" data-v="${esc(c)}"`)).join('')}
     </div>
     <div style="display:flex;gap:5px;margin-bottom:14px;align-items:center;flex-wrap:wrap;">
       <input id="srch" value="${
@@ -909,6 +921,7 @@
         <div>${
             lb('Status')}${sel('rf-stat', rF.status, STS)}</div>
         <div>${lb('Context (all that apply)')}<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;">${CTX.map(c => chip(c, CC[c], rF.contexts.includes(c), `data-a="rf-cx" data-v="${esc(c)}"`)).join('')}</div></div>
+        <div>${lb('Runs on (all that apply)')}<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;">${RUNS.map(c => chip(c, c === 'Check apps' ? '#C9507A' : '#4E8EC9', (rF.runsOn || []).includes(c), `data-a="rf-run" data-v="${esc(c)}"`)).join('')}</div></div>
         <div>${lb('Role (all that apply)')}<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;">${ROLES.map(r => chip(r, RC[r], rF.roles.includes(r), `data-a="rf-ro" data-v="${esc(r)}"`)).join('')}</div></div>
         <div>${lb('Notes & Method')}${ta('rf-notes', rF.notes, 'Full performance notes, patter, tech setup…', 6)}
           <div style="font-size:11px;color:#555E7A;line-height:1.5;margin-top:6px;">🎒 Props: put your gear on a line starting with <span style="color:#888CAA;">Props:</span> (e.g. <span style="color:#888CAA;">Props: Marked Deck, Sharpie</span>). Those feed the gig pack list automatically.</div>
@@ -1143,6 +1156,7 @@
                     status: r.status,
                     roles: [...(r.roles || [])],
                     contexts: [...(r.contexts || [])],
+                    runsOn: [...(r.runsOn || [])],
                     notes: r.notes
                 };
                 rEid = id;
@@ -1158,12 +1172,20 @@
                 status: 'Active',
                 roles: ['Feature'],
                 contexts: ['Stage'],
+                runsOn: [],
                 notes: ''
             };
             rEid = null;
             modal = 'r';
             rModal();
             break;
+        case 'rf-run':
+            {
+                snapRF();
+                rF.runsOn = (rF.runsOn || []).includes(v) ? rF.runsOn.filter(x => x !== v) : [...(rF.runsOn || []), v];
+                rModalFocused();
+                break;
+            }
         case 'rf-cx':
             {
                 snapRF();
@@ -1271,6 +1293,7 @@
                     status:document.getElementById('rf-stat')?.value,
                     roles: [...rF.roles],
                     contexts: [...rF.contexts],
+                    runsOn: [...(rF.runsOn || [])],
                     notes: document.getElementById('rf-notes')?.value || ''
                 };
                 if (rEid)
@@ -1345,6 +1368,10 @@
                 render();
                 break;
             }
+        case 'tog-run':
+            runF = runF.includes(v) ? runF.filter(x => x !== v) : [...runF, v];
+            render();
+            break;
         case 'tog-cx':
             cxF = cxF.includes(v) ? cxF.filter(x => x !== v) : [...cxF, v];
             render();
