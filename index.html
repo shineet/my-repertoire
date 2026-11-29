@@ -470,11 +470,9 @@
                 ...a,
                 [g.id]: g
             }), {});
-            await fbPut('/', {
-                routines: ro,
-                gigs: go,
-                chargeables: CHARGE
-            });
+            // Three puts, never one at the root: a PUT on '/' replaced the whole
+            // database and wiped /mystio (MystIO's published routines and favourites).
+            await Promise.all([fbPut('/routines', ro), fbPut('/gigs', go), fbPut('/chargeables', CHARGE)]);
             showSync('✓ Synced across devices');
         } catch (e) {
             showSync('Save failed — check connection', '#C9507A');
