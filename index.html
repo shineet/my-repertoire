@@ -173,7 +173,8 @@
         "Close-Up": "#4E9C81",
         "Strolling": "#C9A047",
         "Table Hopping": "#4E8EC9",
-        "Virtual": "#888CAA"
+        "Virtual": "#888CAA",
+        "Strolling + Device": "#C97A47"
     };
     const RC = {
         "Opener": "#4E9C81",
@@ -184,12 +185,13 @@
     const SC = {
         "Active": "#4E9C81",
         "In Development": "#C9A047",
-        "Retired": "#555E7A"
+        "Retired": "#555E7A",
+        "Needs Review": "#C9507A"
     };
-    const CTX = ["Stage", "Parlor", "Close-Up", "Strolling", "Table Hopping", "Virtual"];
+    const CTX = ["Stage", "Parlor", "Close-Up", "Strolling", "Strolling + Device", "Table Hopping", "Virtual"];
     const ROLES = ["Opener", "Feature", "Closer", "Anytime"];
     const DIFFS = ["Beginner", "Intermediate", "Advanced", "Expert"];
-    const STS = ["Active", "In Development", "Retired"];
+    const STS = ["Active", "In Development", "Needs Review", "Retired"];
     /* The seed routine list used to live here: 118 routines with their method
      * notes, inline in a page served to anyone who asked for it, and committed
      * to a public GitHub repo. A login screen cannot hide something already in
@@ -622,7 +624,7 @@
       <input id="srch" value="${
 
         esc(q)}" placeholder="Search…" style="background:#0F1120;border:1px solid #1E2140;border-radius:8px;padding:7px 12px;color:#F0EDE6;font-size:13px;outline:none;width:160px;font-family:inherit;">
-      ${['All', 'Active', 'In Development', 'Retired'].map(s => chip(s, '', stF === s, `data-a="tog-st" data-v="${esc(s)}"`)).join('')}
+      ${['All', ...STS].map(s => chip(s, '', stF === s, `data-a="tog-st" data-v="${esc(s)}"`)).join('')}
       <span style="margin-left:auto;color:#555E7A;font-size:12px;">${fil.length} shown</span>
     </div>
     <div class="desk-table" style="border-radius:10px;border:1px solid #1E2140;overflow:hidden;">
