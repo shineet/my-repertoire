@@ -195,6 +195,19 @@ export default async function handler(req, res) {
       return;
     }
 
+    // Aura, read only (2026-11-30): Shine's assistant asks "is there a routine for Motherboard mind reading?". Its
+    // own key (AURA_READ_TOKEN), GET only, and only the acts and the MystIO routines.
+    if (body.action === 'aura_get') {
+      const want = String(process.env.AURA_READ_TOKEN || ''), got = String(req.headers['x-aura-token'] || '');
+      if (!want || got.length !== want.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) {
+        res.status(401).json({ error: 'Not authorised.' }); return;
+      }
+      const p = String(body.path || '');
+      if (!['/routines', '/mystio/routines'].includes(p)) { res.status(400).json({ error: 'Path not allowed.' }); return; }
+      res.status(200).json({ data: await firebase(p, 'GET') });
+      return;
+    }
+
     if (!tokenValid(body.token)) { res.status(401).json({ error: 'Not signed in.' }); return; }
 
     const path = String(body.path || '');
