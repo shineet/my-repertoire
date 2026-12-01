@@ -66,5 +66,16 @@
       "destination": "/magician-vs-mentalist",
       "permanent": true
     }
+  ],
+  "headers": [
+    {
+      "source": "/.well-known/appspecific/com.tesla.3p.public-key.pem",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/x-pem-file"
+        }
+      ]
+    }
   ]
 }
